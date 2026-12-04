@@ -17,9 +17,18 @@ jobs:
 
       - id: check
         run: |
-          if [ -d "roles/EXAMPLE_ROLE" ]; then
+          # Sentinel is the PRESENCE of bootstrap.sh itself, not the
+          # roles/EXAMPLE_ROLE placeholder directory name: bootstrap.sh
+          # does a blanket find/replace of the literal string
+          # "EXAMPLE_ROLE" across every tracked text file, INCLUDING this
+          # workflow file - so a check against that string gets mutated
+          # by the very run it's supposed to detect, and ends up always
+          # true afterward (permanently reporting "not bootstrapped").
+          # bootstrap.sh is never a placeholder and the documented last
+          # step is to delete it, so its absence is a stable signal.
+          if [ -f "bootstrap.sh" ]; then
             echo "bootstrapped=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::roles/EXAMPLE_ROLE still present - this is the raw template, not a bootstrapped collection. Skipping lint/syntax-check. Run ./bootstrap.sh to activate real checks."
+            echo "::notice::bootstrap.sh is still present - this repo has not been bootstrapped yet (or bootstrap.sh was not deleted after running it). Skipping lint/syntax-check. Run ./bootstrap.sh, then rm bootstrap.sh and commit."
           else
             echo "bootstrapped=true" >> "$GITHUB_OUTPUT"
           fi
@@ -57,9 +66,10 @@ jobs:
       matrix:
         # List every role directory under roles/ here.
         # Kept explicit (not auto-discovered) so a broken new role
-        # doesn't silently fail to get tested if someone forgets to wire it up.
-        # Update this after running bootstrap.sh - replace EXAMPLE_ROLE
-        # with the real role name(s).
+        # doesn't silently fail to get tested if someone forgets to wire
+        # it up. bootstrap.sh substitutes this entry automatically when
+        # you run it (the role name is one of its arguments) - add more
+        # entries by hand only if this collection ever gets a second role.
         role:
           - EXAMPLE_ROLE
     steps:
