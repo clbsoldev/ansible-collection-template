@@ -48,8 +48,15 @@ FILES=$(grep -rIl \
   -e "EXAMPLE_ROLE" \
   . --exclude-dir=.git || true)
 
+# -i behaves differently between GNU sed (Linux, CI) and BSD sed (macOS):
+# GNU accepts a bare `-i` for "edit in place, no backup"; BSD requires an
+# argument right after `-i` and treats the next token as that argument -
+# a bare `-i` followed by `-e` makes BSD read "-e" as the (literal) backup
+# suffix, which then breaks everything that follows ("sed: -e: No such
+# file or directory"). `-i.bak` (attached, no space) is accepted by both,
+# so we use that and remove the backup file right after.
 for f in $FILES; do
-  sed -i \
+  sed -i.bak \
     -e "s/__COLLECTION_NAME__/${COLLECTION_NAME}/g" \
     -e "s/__COLLECTION_DESCRIPTION__/${COLLECTION_DESC}/g" \
     -e "s/__COLLECTION_CATEGORY__/${COLLECTION_CATEGORY}/g" \
@@ -59,6 +66,7 @@ for f in $FILES; do
     -e "s/__RELEASE_DATE__/${RELEASE_DATE}/g" \
     -e "s/EXAMPLE_ROLE/${ROLE_NAME}/g" \
     "$f"
+  rm -f "${f}.bak"
 done
 
 echo "==> Done. Review the diff, then:"
